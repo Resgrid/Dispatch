@@ -366,6 +366,8 @@ export const useRecordsStore = create<RecordsState>()(
             ? await saveRecordDraft({
                 RecordId: draft.recordId,
                 RowVersion: draft.rowVersion ?? null,
+                CallId: draft.callId ?? null,
+                StationGroupId: draft.stationGroupId ?? null,
                 Values: draft.values,
                 IdempotencyKey: clientRecordId,
                 OriginClient: RECORDS_ORIGIN_CLIENT,

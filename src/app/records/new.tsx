@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronRight, CloudOff } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -24,7 +25,7 @@ import { definitionTermKey, terminologyStore } from '@/stores/terminology/store'
 // Contextual create: pick a definition the server offered for this context, then author it. The
 // catalog is the only source of what may be started here — nothing is inferred locally.
 
-const clientId = () => `draft-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+const clientId = () => randomUUID();
 
 // A built-in type shows the department's own word for it (Department -> Terminology), else the catalog's name.
 const displayName = (definition: FieldRecordCatalogEntry, termNames: Record<string, string>): string => {
@@ -74,6 +75,7 @@ export default function NewRecordScreen() {
           setValues(existing);
           return;
         }
+        if (!loaded) return;
         if (!chosen.SupportsPrefill) {
           setValues({});
           return;
@@ -234,13 +236,24 @@ export default function NewRecordScreen() {
 
         {message ? <Text className="mb-3 text-sm text-typography-700">{message}</Text> : null}
 
-        {schema ? <RecordForm schema={schema} values={values} issues={issues} onChange={setValues} readOnly={unsupported.length > 0} /> : <Spinner />}
+        {schema ? (
+          <RecordForm schema={schema} values={values} issues={issues} onChange={setValues} readOnly={unsupported.length > 0} />
+        ) : isBusy ? (
+          <Spinner />
+        ) : (
+          <VStack space="sm" testID="record-new-schema-error">
+            <Text>{t('records.load_failed')}</Text>
+            <Button variant="outline" onPress={() => void choose(entry, resumed ? values : undefined)}>
+              <ButtonText>{t('common.retry')}</ButtonText>
+            </Button>
+          </VStack>
+        )}
 
         <VStack space="sm" className="mt-4">
-          <Button isDisabled={isBusy || unsupported.length > 0} onPress={() => void save(true)} testID="records-save-send">
+          <Button isDisabled={isBusy || !schema || unsupported.length > 0} onPress={() => void save(true)} testID="records-save-send">
             <ButtonText>{t('records.save_and_send')}</ButtonText>
           </Button>
-          <Button variant="outline" isDisabled={isBusy || unsupported.length > 0 || !offlineCapable} onPress={() => void save(false)} testID="records-save-local">
+          <Button variant="outline" isDisabled={isBusy || !schema || unsupported.length > 0 || !offlineCapable} onPress={() => void save(false)} testID="records-save-local">
             <ButtonText>{t('records.save_locally')}</ButtonText>
           </Button>
           <Button variant="link" onPress={() => router.back()}>

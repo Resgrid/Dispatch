@@ -55,11 +55,9 @@ export default function RecordScreen() {
       const response = await getRecord(id);
       const loaded = response?.Data ?? null;
       setRecord(loaded);
-      setValues(toValueMap(loaded?.Values?.Cells));
+      setValues(toValueMap(loaded?.Values));
       setDirty(false);
-      if (loaded?.DefinitionKey) {
-        setSchema(await fetchSchema(loaded.DefinitionKey, loaded.DefinitionVersion));
-      }
+      setSchema(loaded?.DefinitionKey ? await fetchSchema(loaded.DefinitionKey, loaded.DefinitionVersion) : null);
       return loaded;
     } catch (error) {
       logger.error({ message: 'Record load failed', context: { error, id } });
@@ -103,6 +101,8 @@ export default function RecordScreen() {
         definitionVersion: current.DefinitionVersion,
         name: current.RecordNumber ?? current.DraftReference ?? (entryName || t('records.untitled')),
         values: toValueList(values),
+        callId: current.CallId ?? null,
+        stationGroupId: current.StationGroupId ?? null,
         rowVersion: current.RowVersion,
         updatedOn: new Date().toISOString(),
       };
@@ -141,10 +141,10 @@ export default function RecordScreen() {
   }, [record, schema, values, persist, t]);
 
   const submit = useCallback(async () => {
-    if (!record) {
+    if (!record || !schema) {
       return;
     }
-    if (dirty && schema) {
+    if (dirty) {
       const found = validate(schema, values, false);
       setIssues(found);
       if (found.length > 0) {
@@ -226,12 +226,23 @@ export default function RecordScreen() {
         {message ? <Text className="mb-3 text-sm text-typography-700">{message}</Text> : null}
 
         {/* Locked while a save is in flight: the reload that follows it replaces the values, so an edit made meanwhile would be lost. */}
-        {schema ? <RecordForm schema={schema} values={values} issues={issues} readOnly={!editable || unsupported.length > 0 || isBusy} forFinalize={false} onChange={handleChange} /> : <Spinner />}
+        {schema ? (
+          <RecordForm schema={schema} values={values} issues={issues} readOnly={!editable || unsupported.length > 0 || isBusy} forFinalize={false} onChange={handleChange} />
+        ) : isBusy ? (
+          <Spinner />
+        ) : (
+          <VStack space="sm" testID="record-detail-schema-error">
+            <Text>{t('records.load_failed')}</Text>
+            <Button variant="outline" onPress={() => void load()}>
+              <ButtonText>{t('common.retry')}</ButtonText>
+            </Button>
+          </VStack>
+        )}
 
         {/* Attachments upload against a server-owned session, so an interruption resumes. */}
         <RecordAttachments recordId={record.RecordId} allowAttachments={entry?.AllowAttachments !== false} readOnly={!editable} />
 
-        {editable && unsupported.length === 0 ? (
+        {editable && schema && unsupported.length === 0 ? (
           <VStack space="sm" className="mt-4">
             <Button isDisabled={isBusy} onPress={() => void save()} testID="record-save">
               <ButtonText>{t('records.save')}</ButtonText>

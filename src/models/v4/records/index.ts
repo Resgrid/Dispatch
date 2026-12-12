@@ -18,10 +18,15 @@ export enum RmsRecordState {
   Draft = 1,
   ReadyForReview = 2,
   Returned = 3,
-  Finalized = 4,
-  Amended = 5,
-  Voided = 6,
-  Cancelled = 7,
+  Approved = 4,
+  Finalized = 5,
+  Amended = 6,
+  Voided = 7,
+  Cancelled = 8,
+  Submitted = 9,
+  Accepted = 10,
+  Rejected = 11,
+  Corrected = 12,
 }
 
 /** Resgrid.Model.RmsFieldType. A control this client cannot render fails closed for authoring. */
@@ -52,9 +57,9 @@ export enum RmsFieldType {
 
 /** Resgrid.Model.RmsFieldClassification. */
 export enum RmsFieldClassification {
-  Standard = 1,
-  Restricted = 2,
-  Protected = 3,
+  Standard = 0,
+  Restricted = 1,
+  Protected = 2,
 }
 
 /** Resgrid.Model.RmsRuleEffect. */
@@ -362,6 +367,8 @@ export interface RecordValueInput {
   ReferenceType?: string | null;
   ReferenceId?: string | null;
   UnitCode?: string | null;
+  CurrencyCode?: string | null;
+  OffsetMinutes?: number | null;
 }
 
 export interface RecordCreateDraftInput {
@@ -413,23 +420,50 @@ export interface RecordData {
   [key: string]: unknown;
 }
 
+/** A returned wire cell inherits its section and row identity from the enclosing DTO. */
 export interface RecordValueCellData {
-  SectionKey: string;
+  /** Legacy flattened/prefill callers may supply identity directly. */
+  SectionKey?: string;
   FieldKey: string;
   RowKey?: string | null;
   Ordinal?: number;
+  Label?: string | null;
+  Type?: string;
+  Classification?: string;
+  Display?: string | null;
   Value?: string | null;
   Values?: string[] | null;
   ReferenceType?: string | null;
   ReferenceId?: string | null;
   UnitCode?: string | null;
+  CurrencyCode?: string | null;
+  OffsetMinutes?: number | null;
+  Withheld?: boolean;
+  /** Legacy flat-cell flag; Core's wire contract uses Withheld. */
   IsWithheld?: boolean;
+}
+
+export interface RecordValueRowData {
+  RowKey?: string | null;
+  Ordinal?: number;
+  Cells?: RecordValueCellData[] | null;
+}
+
+export interface RecordValueSectionData {
+  SectionKey: string;
+  Label?: string | null;
+  Repeating?: boolean;
+  Rows?: RecordValueRowData[] | null;
 }
 
 export interface RecordValuesData {
   DefinitionKey?: string | null;
+  DefinitionVersion?: number;
+  Sections?: RecordValueSectionData[] | null;
+  WithheldFieldKeys?: string[] | null;
+  /** Retained for existing flat-array adapters; nested wire sections take precedence. */
+  Cells?: RecordValueCellData[] | null;
   Version?: number;
-  Cells: RecordValueCellData[];
 }
 
 /** Every v4 payload is wrapped like this. */

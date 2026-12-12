@@ -16,7 +16,7 @@ import { FocusAwareStatusBar } from '@/components/ui/focus-aware-status-bar';
 import { Input, InputField, InputIcon, InputSlot } from '@/components/ui/input';
 import { useAnalytics } from '@/hooks/use-analytics';
 import { ARCHIVED_CALL_STATES, type ArchivedCallFilters, archivedCallStateLabelKey, archivedCallTypes, countActiveArchivedCallFilters, EMPTY_ARCHIVED_CALL_FILTERS, filterArchivedCalls } from '@/lib/archived-calls';
-import { formatDateForDisplay, parseDateISOString } from '@/lib/utils';
+import { formatDateForDisplay, parseDateISOString, stripHtmlTags } from '@/lib/utils';
 import { type CallResultData } from '@/models/v4/calls/callResultData';
 import { useArchivedCallsStore } from '@/stores/calls/archived-store';
 import { useCallsStore } from '@/stores/calls/store';
@@ -209,6 +209,7 @@ export default function ArchivedCalls() {
               const stateLabelKey = archivedCallStateLabelKey(item.State);
               const loggedOn = formatDateForDisplay(parseDateISOString(item.LoggedOn), DATE_FORMAT);
               const closedOn = formatDateForDisplay(parseDateISOString(item.ClosedOn), DATE_FORMAT);
+              const nature = stripHtmlTags(item.Nature);
               const rowBg = { backgroundColor: index % 2 === 0 ? themedStyles.rowEvenBg : themedStyles.rowOddBg };
 
               return (
@@ -222,9 +223,9 @@ export default function ArchivedCalls() {
                     <RNText style={[styles.cellText, { color: themedStyles.textPrimary }]} numberOfLines={1}>
                       {item.Name}
                     </RNText>
-                    {item.Nature ? (
+                    {nature ? (
                       <RNText style={[styles.cellTextMuted, { color: themedStyles.textMuted }]} numberOfLines={1}>
-                        {item.Nature}
+                        {nature}
                       </RNText>
                     ) : null}
                   </View>

@@ -130,7 +130,7 @@ describe('ArchivedCalls screen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockArchivedState.archivedCalls = [
-      archivedCall('41', { Name: 'Welfare check', Nature: 'Adult in distress', Type: 'EMS', Priority: 2, State: 2 }),
+      archivedCall('41', { Name: 'Welfare check', Nature: '<p>Adult in distress</p>', Type: 'EMS', Priority: 2, State: 2 }),
       archivedCall('40', { Name: 'Structure fire', Nature: 'Smoke showing', State: 1 }),
     ];
     mockArchivedState.selectedYear = '2026';

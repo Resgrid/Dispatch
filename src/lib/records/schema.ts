@@ -7,6 +7,7 @@ import {
   type RecordSectionSchema,
   type RecordValueCellData,
   type RecordValueInput,
+  type RecordValuesData,
   RmsFieldClassification,
   RmsFieldType,
   RmsRuleEffect,
@@ -64,23 +65,45 @@ export const emptyValue = (sectionKey: string, fieldKey: string, rowKey?: string
   RowKey: rowKey ?? null,
 });
 
-export const toValueMap = (cells: RecordValueCellData[] | null | undefined): ValueMap => {
+/** Read only raw values returned by Core; display/redacted text is never an input value. */
+export const toValueMap = (data: RecordValuesData | RecordValueCellData[] | null | undefined): ValueMap => {
   const map: ValueMap = {};
-  for (const cell of cells ?? []) {
-    if (!cell?.FieldKey || !cell?.SectionKey) {
-      continue;
+  const withheld = new Set(Array.isArray(data) ? [] : (data?.WithheldFieldKeys ?? []));
+  const addCell = (cell: RecordValueCellData, sectionKey: string | undefined, rowKey: string | null | undefined, ordinal: number | undefined) => {
+    if (!cell?.FieldKey || !sectionKey || cell.Withheld === true || cell.IsWithheld === true || withheld.has(cell.FieldKey)) {
+      return;
     }
-    map[cellKey(cell.SectionKey, cell.FieldKey, cell.RowKey)] = {
-      SectionKey: cell.SectionKey,
+    map[cellKey(sectionKey, cell.FieldKey, rowKey)] = {
+      SectionKey: sectionKey,
       FieldKey: cell.FieldKey,
-      RowKey: cell.RowKey ?? null,
-      Ordinal: cell.Ordinal ?? 0,
+      RowKey: rowKey ?? null,
+      Ordinal: ordinal ?? 0,
       Value: cell.Value ?? null,
       Values: cell.Values ?? null,
       ReferenceType: cell.ReferenceType ?? null,
       ReferenceId: cell.ReferenceId ?? null,
       UnitCode: cell.UnitCode ?? null,
+      CurrencyCode: cell.CurrencyCode ?? null,
+      OffsetMinutes: cell.OffsetMinutes ?? null,
     };
+  };
+
+  if (Array.isArray(data)) {
+    for (const cell of data) {
+      addCell(cell, cell?.SectionKey, cell?.RowKey, cell?.Ordinal);
+    }
+  } else if (Array.isArray(data?.Sections)) {
+    for (const section of data.Sections) {
+      for (const row of section?.Rows ?? []) {
+        for (const cell of row?.Cells ?? []) {
+          addCell(cell, section.SectionKey, row.RowKey, row.Ordinal);
+        }
+      }
+    }
+  } else {
+    for (const cell of data?.Cells ?? []) {
+      addCell(cell, cell?.SectionKey, cell?.RowKey, cell?.Ordinal);
+    }
   }
   return map;
 };

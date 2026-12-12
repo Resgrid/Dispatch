@@ -138,6 +138,8 @@ const record = (rowVersion: number) => ({
   DefinitionKey: 'shift-log',
   DefinitionVersion: 3,
   RecordNumber: 'SL-1',
+  CallId: 51,
+  StationGroupId: 7,
   State: RmsRecordState.Draft,
   RowVersion: rowVersion,
   Values: { Cells: [] },
@@ -162,6 +164,17 @@ describe('RecordScreen', () => {
     store.submitForReview.mockResolvedValue({ ok: true });
     store.finalize.mockResolvedValue({ ok: true });
     mockGetRecord.mockResolvedValueOnce({ Data: record(4) } as never).mockResolvedValue({ Data: record(5) } as never);
+  });
+
+  it('offers retry and withholds edit actions when the definition schema cannot load', async () => {
+    store.fetchSchema.mockResolvedValueOnce(null);
+    render(<RecordScreen />);
+    expect(await screen.findByText('records.load_failed')).toBeTruthy();
+    expect(screen.queryByTestId('record-save')).toBeNull();
+    expect(screen.queryByTestId('record-submit')).toBeNull();
+    expect(screen.queryByTestId('record-finalize')).toBeNull();
+    fireEvent.press(screen.getByText('common.retry'));
+    expect(await screen.findByTestId('record-save')).toBeTruthy();
   });
 
   it('submits the stored record as it is when nothing was edited', async () => {
@@ -194,7 +207,10 @@ describe('RecordScreen', () => {
     fireEvent.press(screen.getByTestId('record-submit'));
 
     await waitFor(() => expect(store.submitForReview).toHaveBeenCalledWith('r1', 5));
-    expect(store.pushDraft).toHaveBeenCalledWith('edit-r1-4', expect.objectContaining({ recordId: 'r1', rowVersion: 4, values: [expect.objectContaining({ Value: 'Edited' })] }));
+    expect(store.pushDraft).toHaveBeenCalledWith(
+      'edit-r1-4',
+      expect.objectContaining({ recordId: 'r1', callId: 51, stationGroupId: 7, rowVersion: 4, values: [expect.objectContaining({ Value: 'Edited' })] })
+    );
     expect(store.pushDraft.mock.invocationCallOrder[0]).toBeLessThan(store.submitForReview.mock.invocationCallOrder[0]);
     unmount();
   });
